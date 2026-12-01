@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0B0B0B">
+  <meta name="robots" content="noindex">
   <title>HS Orientación Migratoria</title>
   <style>
 
@@ -585,6 +586,8 @@ img { display: block; max-width: 100%; }
 }
 .wa-link {
   display: block;
+  cursor: default;
+  text-decoration: none;
   margin: 12px 0;
   padding: 12px;
   background: #161616;
@@ -595,6 +598,16 @@ img { display: block; max-width: 100%; }
   word-break: break-all;
 }
 .muted { color: var(--muted); }
+.pending-notice {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  text-align: center;
+  font-size: 14px;
+}
 .hidden { display: none !important; }
 
 /* Fixed primary actions sit just above the tab bar so they stay visible on a 390x844 phone. */
@@ -719,10 +732,11 @@ img { display: block; max-width: 100%; }
         <div class="meta-row"><span>Estado</span><span class="pill st-recibido" id="rev-status">Recibido</span></div>
       </div>
 
-      <div class="btn-row">
+      <div class="btn-row" id="rev-actions">
         <button class="btn btn-ok" id="btn-approve" type="button">Aprobar</button>
         <button class="btn btn-fix" id="btn-reject" type="button">Rechazar</button>
       </div>
+      <p class="pending-notice hidden" id="rev-pending-notice">El cliente aún no lo ha subido</p>
 
       <div class="card reject-box" id="reject-box">
         <div class="kicker">Motivo del rechazo</div>
@@ -854,7 +868,7 @@ img { display: block; max-width: 100%; }
     recibido: "Recibido"
   };
 
-  const BASE_DOCS = [
+  const SCHENGEN_BASE = [
     "Pasaporte",
     "Foto tipo visa",
     "Formulario de solicitud",
@@ -864,12 +878,34 @@ img { display: block; max-width: 100%; }
     "Pago de tasa"
   ];
 
-  const ROLE_DOCS = {
+  const SCHENGEN_ROLE = {
     Empleado: ["Contrato de trabajo", "Certificado TSS", "Carta de trabajo"],
     Empresario: ["Registro Mercantil", "Certificación DGII", "Estados de cuenta"],
     Estudiante: ["Carta de matrícula", "Constancia académica"],
     Menor: ["Poder notarial", "Acta de nacimiento legalizada"]
   };
+
+  const B1B2_BASE = [
+    "Pasaporte",
+    "Foto 5x5 cm fondo blanco",
+    "Confirmación DS-160",
+    "Comprobante de pago de tasa (MRV)",
+    "Carta de cita"
+  ];
+
+  const B1B2_ROLE = {
+    Empleado: ["Carta de trabajo", "Certificado TSS", "Estados de cuenta"],
+    Empresario: ["Registro Mercantil", "DGII", "Estados de cuenta"],
+    Estudiante: ["Constancia de estudios"],
+    Menor: ["Acta de nacimiento", "Autorización de los padres"]
+  };
+
+  function docsFor(tramite, tipo) {
+    const isB12 = tramite === "Visa B1/B2 americana";
+    const base = isB12 ? B1B2_BASE : SCHENGEN_BASE;
+    const role = (isB12 ? B1B2_ROLE : SCHENGEN_ROLE)[tipo] || [];
+    return { base: base, role: role };
+  }
 
   function fileTag(name) {
     return name
@@ -903,7 +939,7 @@ img { display: block; max-width: 100%; }
         { name: "Pasaporte", status: "aprobado" },
         { name: "Foto", status: "aprobado" },
         { name: "Certificado TSS", status: "corregir", note: "La foto sale borrosa" },
-        { name: "Carta de trabajo", status: "aprobado", expires: "Vence en 12 días", issued: "2 nov 2026" },
+        { name: "Carta de trabajo", status: "aprobado", expires: "Vence en 12 días", issued: "13 sep 2026" },
         { name: "Contrato de trabajo", status: "recibido", issued: "18 nov 2026" },
         { name: "Seguro médico", status: "pendiente" },
         { name: "Reserva de vuelo", status: "pendiente" },
@@ -920,36 +956,36 @@ img { display: block; max-width: 100%; }
         { name: "Pasaporte titular", status: "aprobado" },
         { name: "Pasaporte cónyuge", status: "aprobado" },
         { name: "Pasaporte menor", status: "aprobado" },
-        { name: "Foto titular", status: "aprobado" },
-        { name: "Foto cónyuge", status: "aprobado" },
-        { name: "Foto menor", status: "recibido" },
-        { name: "Formulario DS-160 titular", status: "aprobado" },
-        { name: "Formulario DS-160 cónyuge", status: "aprobado" },
-        { name: "Formulario DS-160 menor", status: "pendiente" },
-        { name: "Certificado TSS", status: "aprobado" },
+        { name: "Foto 5x5 cm fondo blanco titular", status: "aprobado" },
+        { name: "Foto 5x5 cm fondo blanco cónyuge", status: "aprobado" },
+        { name: "Foto 5x5 cm fondo blanco menor", status: "recibido" },
+        { name: "Confirmación DS-160 titular", status: "aprobado" },
+        { name: "Confirmación DS-160 cónyuge", status: "aprobado" },
+        { name: "Confirmación DS-160 menor", status: "pendiente" },
+        { name: "Comprobante de pago de tasa (MRV) titular", status: "pendiente" },
+        { name: "Comprobante de pago de tasa (MRV) cónyuge", status: "pendiente" },
+        { name: "Comprobante de pago de tasa (MRV) menor", status: "pendiente" },
+        { name: "Carta de cita titular", status: "recibido" },
+        { name: "Carta de cita cónyuge", status: "pendiente" },
+        { name: "Carta de cita menor", status: "pendiente" },
         { name: "Carta de trabajo", status: "aprobado" },
-        { name: "Contrato de trabajo", status: "recibido" },
+        { name: "Certificado TSS", status: "aprobado" },
         { name: "Estados de cuenta", status: "recibido" },
-        { name: "Acta de matrimonio", status: "aprobado" },
-        { name: "Acta de nacimiento menor", status: "aprobado" },
-        { name: "Seguro médico familiar", status: "pendiente" },
-        { name: "Reserva de vuelo", status: "pendiente" },
-        { name: "Alojamiento", status: "pendiente" },
-        { name: "Itinerario", status: "pendiente" },
-        { name: "Constancia escolar", status: "pendiente" },
-        { name: "Pago de tasa", status: "pendiente" }
+        { name: "Carta de trabajo cónyuge", status: "pendiente" },
+        { name: "Acta de nacimiento", status: "aprobado" },
+        { name: "Autorización de los padres", status: "aprobado" }
       ])
     },
     {
       id: "maria",
       name: "María Santana",
       tramite: "Visa Schengen España",
-      tipo: "Empleada",
+      tipo: "Empleado",
       docs: makeDocs([
         { name: "Pasaporte", status: "aprobado" },
         { name: "Foto", status: "aprobado" },
         { name: "Certificado TSS", status: "aprobado" },
-        { name: "Carta de trabajo", status: "aprobado", expires: "Vence en 8 días", issued: "6 nov 2026" },
+        { name: "Carta de trabajo", status: "aprobado", expires: "Vence en 8 días", issued: "9 sep 2026" },
         { name: "Contrato de trabajo", status: "aprobado" },
         { name: "Seguro médico", status: "aprobado" },
         { name: "Reserva de vuelo", status: "aprobado" },
@@ -965,7 +1001,7 @@ img { display: block; max-width: 100%; }
       docs: makeDocs([
         { name: "Pasaporte", status: "aprobado" },
         { name: "Foto", status: "aprobado" },
-        { name: "Formulario DS-160", status: "aprobado" },
+        { name: "Confirmación DS-160", status: "aprobado" },
         { name: "Registro Mercantil", status: "aprobado" },
         { name: "Certificación DGII", status: "aprobado" },
         { name: "Estados de cuenta", status: "aprobado" },
@@ -1082,7 +1118,7 @@ img { display: block; max-width: 100%; }
   function approveDoc() {
     const c = getCase(state.reviewCaseId);
     const d = c && c.docs.find((x) => x.id === state.reviewDocId);
-    if (!d) return;
+    if (!d || d.status === "pendiente") return;
     d.status = "aprobado";
     d.note = "";
     state.rejectOpen = false;
@@ -1093,7 +1129,7 @@ img { display: block; max-width: 100%; }
   function confirmReject() {
     const c = getCase(state.reviewCaseId);
     const d = c && c.docs.find((x) => x.id === state.reviewDocId);
-    if (!d) return;
+    if (!d || d.status === "pendiente") return;
     const reason = (state.rejectText || state.rejectChip || "").trim();
     if (!reason) {
       showToast("Elige o escribe un motivo de rechazo.");
@@ -1261,6 +1297,10 @@ img { display: block; max-width: 100%; }
     $("#rev-apos").textContent = d.apostille;
     $("#rev-status").className = "pill st-" + d.status;
     $("#rev-status").textContent = STATUS_LABEL[d.status];
+    const pending = d.status === "pendiente";
+    $("#rev-actions").classList.toggle("hidden", pending);
+    $("#rev-pending-notice").classList.toggle("hidden", !pending);
+    if (pending) state.rejectOpen = false;
     const pills = $("#rev-pills");
     const docsForPills = c.docs;
     pills.innerHTML = docsForPills
@@ -1293,8 +1333,9 @@ img { display: block; max-width: 100%; }
     $$("#tipo-pills button").forEach((b) => {
       b.classList.toggle("on", b.getAttribute("data-tipo") === state.newTipo);
     });
-    const base = BASE_DOCS;
-    const role = ROLE_DOCS[state.newTipo] || [];
+    const pack = docsFor(state.newTramite, state.newTipo);
+    const base = pack.base;
+    const role = pack.role;
     const ul = $("#check-list");
     ul.innerHTML =
       base
@@ -1354,7 +1395,8 @@ img { display: block; max-width: 100%; }
       return;
     }
     const tipo = state.newTipo;
-    const names = BASE_DOCS.concat(ROLE_DOCS[tipo] || []);
+    const pack = docsFor(state.newTramite, tipo);
+    const names = pack.base.concat(pack.role);
     const docs = makeDocs(names.map((n) => ({ name: n, status: "pendiente" })));
     const id = slugId(name);
     state.cases.push({
@@ -1364,8 +1406,8 @@ img { display: block; max-width: 100%; }
       tipo: tipo,
       docs: docs
     });
-    const token = Math.random().toString(36).slice(2, 6).toUpperCase();
-    const link = "https://hsorientacion.com/s/" + token;
+    const token = Math.random().toString(36).replace(/[^a-z0-9]/gi, "").slice(0, 4).toUpperCase().padEnd(4, "X");
+    const link = "hs-demo.link/s/" + token;
     $("#modal-title").textContent = "Link listo para WhatsApp";
     $("#modal-body").innerHTML =
       "<p>Se simuló el envío a <strong>" +
@@ -1375,11 +1417,9 @@ img { display: block; max-width: 100%; }
       " documentos para <em>" +
       escapeHtml(state.newTramite) +
       "</em>.</p>" +
-      '<a class="wa-link" href="' +
-      link +
-      '">' +
-      link +
-      "</a>" +
+      '<span class="wa-link">' +
+      escapeHtml(link) +
+      "</span>" +
       '<p class="muted">El caso ya aparece en el panel de la abogada.</p>';
     $("#overlay-modal").classList.add("open");
     state.newName = "";
